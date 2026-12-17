@@ -9,6 +9,7 @@
     <AssemblyTitle>HarborOps</AssemblyTitle>
     <ApplicationIcon>Assets\harborops.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <Version>0.1.0</Version>
   </PropertyGroup>
   <ItemGroup>

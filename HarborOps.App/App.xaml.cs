@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Windows;
 using System.Windows.Threading;
 using Microsoft.EntityFrameworkCore;
@@ -24,11 +25,18 @@ namespace HarborOps.App;
 public partial class App : Application
 {
     private const string MutexName = @"Local\HarborOps.SingleInstance";
+    private const string ActivateEventName = @"Local\HarborOps.ActivateInstance";
 
     private Mutex? _singleInstance;
+    private EventWaitHandle? _activateEvent;
+    private ManualResetEvent? _shutdownEvent;
+    private Thread? _activateListenerThread;
     private IHost? _host;
     private TrayIconService? _tray;
     private bool _shuttingDown;
+    private bool _showingErrorDialog;
+    private string? _lastUiErrorSignature;
+    private DateTime _lastUiErrorShownAtUtc;
 
     public static IServiceProvider Services => ((App)Current)._host!.Services;
 
@@ -45,11 +53,13 @@ public partial class App : Application
         _singleInstance = new Mutex(initiallyOwned: true, MutexName, out var isFirst);
         if (!isFirst)
         {
-            MessageBox.Show("O HarborOps já está em execução. Verifique o ícone na bandeja do sistema.",
-                "HarborOps", MessageBoxButton.OK, MessageBoxImage.Information);
+            if (!e.Args.Contains("--minimized", StringComparer.OrdinalIgnoreCase))
+                SignalExistingInstance();
             Shutdown();
             return;
         }
+
+        _activateEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ActivateEventName);
 
         DispatcherUnhandledException += OnDispatcherUnhandledException;
         TaskScheduler.UnobservedTaskException += (_, args) =>
@@ -62,6 +72,7 @@ public partial class App : Application
         {
             AppPaths.EnsureCreated();
             _host = BuildHost();
+            PreloadWpfDependencies();
 
             var dbFactory = _host.Services.GetRequiredService<IDbContextFactory<HarborOpsDbContext>>();
             await using (var db = await dbFactory.CreateDbContextAsync())
@@ -76,6 +87,7 @@ public partial class App : Application
             MainWindow = window;
 
             _tray = new TrayIconService(window, mainVm, ExitApplication);
+            StartActivationListener();
             await mainVm.LoadAsync();
 
             var startHidden = settings.StartMinimized || e.Args.Contains("--minimized", StringComparer.OrdinalIgnoreCase);
@@ -260,8 +272,82 @@ public partial class App : Application
         }
     }
 
+    private static void SignalExistingInstance()
+    {
+        try
+        {
+            using var activateEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ActivateEventName);
+            activateEvent.Set();
+        }
+        catch
+        {
+            // Se não for possível sinalizar, encerra silenciosamente sem bloquear o usuário.
+        }
+    }
+
+    private void StartActivationListener()
+    {
+        if (_activateEvent is null) return;
+        _shutdownEvent = new ManualResetEvent(false);
+        _activateListenerThread = new Thread(ListenForActivation)
+        {
+            Name = "HarborOps.ActivateListener",
+            IsBackground = true,
+        };
+        _activateListenerThread.Start();
+    }
+
+    private void ListenForActivation()
+    {
+        var handles = new WaitHandle[] { _activateEvent!, _shutdownEvent! };
+        while (true)
+        {
+            int signaled;
+            try
+            {
+                signaled = WaitHandle.WaitAny(handles);
+            }
+            catch (ObjectDisposedException)
+            {
+                break;
+            }
+
+            if (signaled != 0)
+                break;
+
+            Dispatcher.BeginInvoke(BringMainWindowToFront);
+        }
+    }
+
+    private void BringMainWindowToFront()
+    {
+        if (_shuttingDown) return;
+
+        if (_tray is not null)
+        {
+            _tray.ShowWindow();
+            return;
+        }
+
+        if (MainWindow is { } window)
+        {
+            window.Show();
+            if (window.WindowState == WindowState.Minimized)
+                window.WindowState = WindowState.Normal;
+            window.Activate();
+            window.Topmost = true;
+            window.Topmost = false;
+            window.Focus();
+        }
+    }
+
     protected override void OnExit(ExitEventArgs e)
     {
+        _shutdownEvent?.Set();
+        _activateListenerThread?.Join(TimeSpan.FromSeconds(1));
+        _shutdownEvent?.Dispose();
+        _activateEvent?.Dispose();
+
         _tray?.Dispose();
         if (_singleInstance is not null)
         {
@@ -271,12 +357,64 @@ public partial class App : Application
         base.OnExit(e);
     }
 
+    /// <summary>
+    /// Pré-carrega o assembly Accessibility usado internamente pelo WPF em ToolTips/Popups
+    /// (PopupSecurityHelper.ForceMsaaToUiaBridge). Em executáveis single-file (especialmente no OneDrive
+    /// ou após longos períodos na bandeja), o carregamento tardio pode falhar com FileNotFoundException.
+    /// </summary>
+    private void PreloadWpfDependencies()
+    {
+        try
+        {
+            Assembly.Load("Accessibility, Version=4.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35");
+        }
+        catch (Exception ex)
+        {
+            _host?.Services.GetService<ILogger<App>>()
+                ?.LogWarning(ex, "Não foi possível pré-carregar o assembly Accessibility.");
+        }
+    }
+
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
-        LogFatal(e.Exception, "Exceção não tratada na UI");
-        MessageBox.Show($"Erro inesperado: {e.Exception.Message}", "HarborOps", MessageBoxButton.OK, MessageBoxImage.Error);
         e.Handled = true; // mantém o app (e os agendamentos) vivo
+        LogFatal(e.Exception, "Exceção não tratada na UI");
+
+        // Bug conhecido do WPF (dotnet/wpf#7751): ForceMsaaToUiaBridge ao abrir ToolTip/Popup
+        // pode lançar FileNotFoundException para Accessibility.dll. Registra no log sem travar o usuário.
+        if (IsWpfAccessibilityBridgeError(e.Exception))
+            return;
+
+        // Evita reentrância e enxurrada de popups repetidos (ex.: disparados por DispatcherTimer).
+        var signature = $"{e.Exception.GetType().FullName}:{e.Exception.Message}";
+        var now = DateTime.UtcNow;
+        if (_showingErrorDialog ||
+            (signature == _lastUiErrorSignature && now - _lastUiErrorShownAtUtc < TimeSpan.FromSeconds(10)))
+        {
+            return;
+        }
+
+        _showingErrorDialog = true;
+        _lastUiErrorSignature = signature;
+        _lastUiErrorShownAtUtc = now;
+        try
+        {
+            MessageBox.Show(
+                $"Erro inesperado: {e.Exception.Message}\n\nDetalhes registrados em:\n{AppPaths.ErrorLogPath}",
+                "HarborOps",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
+        finally
+        {
+            _showingErrorDialog = false;
+        }
     }
+
+    private static bool IsWpfAccessibilityBridgeError(Exception ex) =>
+        ex is System.IO.FileNotFoundException fnf
+        && (fnf.FileName?.StartsWith("Accessibility", StringComparison.OrdinalIgnoreCase) == true
+            || ex.StackTrace?.Contains("ForceMsaaToUiaBridge", StringComparison.Ordinal) == true);
 
     private void LogFatal(Exception ex, string context)
     {
