@@ -1,0 +1,14 @@
+## .NET / Visual Studio
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.userprefs
+.idea/
+*.DotSettings.user
+TestResults/
+publish/
+*.db
+*.db-shm
+*.db-wal
