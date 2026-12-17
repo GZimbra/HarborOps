@@ -1,5 +1,5 @@
 @echo off
-rem Script de exemplo para o ScriptDock (cmd).
+rem Script de exemplo para o HarborOps (cmd).
 echo Iniciando em %DATE% %TIME%
 echo Argumento 1: %~1
 ping -n 3 127.0.0.1 >nul

@@ -1,0 +1,785 @@
+<Window x:Class="HarborOps.App.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:HarborOps.App.ViewModels"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance vm:MainViewModel}"
+        Title="HarborOps" Height="800" Width="1340" MinHeight="600" MinWidth="1020"
+        WindowStartupLocation="CenterScreen"
+        Icon="/Assets/harborops.ico"
+        Style="{StaticResource DarkWindow}">
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="232" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- ================================================================ -->
+        <!-- SIDEBAR DE NAVEGAÇÃO (ESTILO WINDOWS 11)                         -->
+        <!-- ================================================================ -->
+        <Border Grid.Column="0" Background="{StaticResource SidebarBrush}"
+                BorderBrush="{StaticResource StrokeBrush}" BorderThickness="0,0,1,0">
+            <DockPanel LastChildFill="True">
+
+                <!-- Marca -->
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="18,20,16,18" VerticalAlignment="Center">
+                    <Image Source="/Assets/harborops.ico" Width="30" Height="30" Margin="0,0,12,0" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="HarborOps" FontSize="17" FontWeight="SemiBold" />
+                        <TextBlock Text="Automação &amp; Monitoramento" Style="{StaticResource Caption}" FontSize="11" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Rodapé da Sidebar (Configurações separadas + atalho Windows) -->
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,14">
+                    <Border Height="1" Background="{StaticResource StrokeBrush}" Margin="14,0,14,10" />
+
+                    <RadioButton Style="{StaticResource NavItem}" GroupName="Nav"
+                                 IsChecked="{Binding IsSettingsSection, Mode=TwoWay}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE713;" Style="{StaticResource Icon}" Margin="0,0,12,0" FontSize="15" />
+                            <TextBlock Text="Configurações" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+
+                    <Button Command="{Binding OpenWindowsTaskSchedulerCommand}"
+                            Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Left"
+                            Margin="8,2" Padding="10,8" ToolTip="Abrir o Agendador de Tarefas do Windows (taskschd.msc)">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE823;" Style="{StaticResource Icon}" Margin="0,0,12,0" FontSize="15"
+                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                            <TextBlock Text="Agendador Windows" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <!-- Indicador de saúde do motor -->
+                    <Border Margin="12,10,12,0" Padding="10,8" CornerRadius="8" Background="#12FFFFFF">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Ellipse Width="8" Height="8" Fill="{StaticResource StatusSuccessBrush}" Margin="0,0,8,0" />
+                            <TextBlock FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}">
+                                <Run Text="{Binding ActiveCount, Mode=OneWay}" Foreground="{StaticResource TextBrush}" FontWeight="SemiBold" />
+                                <Run Text=" ativo(s) · " />
+                                <Run Text="{Binding RunningCount, Mode=OneWay}" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" />
+                                <Run Text=" rodando" />
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Menu Principal -->
+                <StackPanel Margin="0,4,0,0">
+                    <TextBlock Text="NAVEGAÇÃO" FontSize="10.5" FontWeight="SemiBold"
+                               Foreground="{StaticResource TextTertiaryBrush}" Margin="18,4,16,6" />
+
+                    <RadioButton Style="{StaticResource NavItem}" GroupName="Nav"
+                                 IsChecked="{Binding IsOverviewSection, Mode=TwoWay}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE80F;" Style="{StaticResource Icon}" Margin="0,0,12,0" FontSize="15" />
+                            <TextBlock Text="Visão Geral" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+
+                    <RadioButton Style="{StaticResource NavItem}" GroupName="Nav"
+                                 IsChecked="{Binding IsScriptsSection, Mode=TwoWay}">
+                        <DockPanel Width="184">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border Background="#33FF99A4" CornerRadius="9" Padding="6,1" Margin="0,0,4,0"
+                                        Visibility="{Binding HasErrors, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="{Binding ErrorCount}" FontSize="11" FontWeight="SemiBold"
+                                               Foreground="{StaticResource StatusErrorBrush}" />
+                                </Border>
+                                <Border Background="#18FFFFFF" CornerRadius="9" Padding="6,1">
+                                    <TextBlock Text="{Binding TotalCount}" FontSize="11"
+                                               Foreground="{StaticResource TextSecondaryBrush}" />
+                                </Border>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE756;" Style="{StaticResource Icon}" Margin="0,0,12,0" FontSize="15" />
+                                <TextBlock Text="Scripts e Tarefas" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </DockPanel>
+                    </RadioButton>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- ================================================================ -->
+        <!-- ÁREA PRINCIPAL DE CONTEÚDO                                       -->
+        <!-- ================================================================ -->
+        <Grid Grid.Column="1" Margin="28,20,28,14">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Banner global de alerta de erro -->
+            <Border Grid.Row="0" CornerRadius="10" Padding="14,10" Margin="0,0,0,16"
+                    Background="#24FF6B6B" BorderBrush="{StaticResource StatusErrorBrush}" BorderThickness="1"
+                    Visibility="{Binding HasErrorAlert, Converter={StaticResource BoolToVisibility}}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                        <Button Content="Ver log" Command="{Binding ViewLastFailedLogCommand}" Margin="0,0,8,0" Padding="12,5" />
+                        <Button Style="{StaticResource IconButton}" Content="&#xE711;" ToolTip="Fechar alerta"
+                                Command="{Binding DismissErrorAlertCommand}" />
+                    </StackPanel>
+                    <TextBlock DockPanel.Dock="Left" Text="&#xE783;" Style="{StaticResource Icon}" FontSize="20"
+                               Foreground="{StaticResource StatusErrorBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding ErrorAlertTitle}" FontWeight="SemiBold"
+                                   Foreground="{StaticResource StatusErrorBrush}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding ErrorAlertDetail}" Style="{StaticResource Caption}"
+                                   TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- ============================================================ -->
+            <!-- PÁGINA 1: VISÃO GERAL (MENU INICIAL / DASHBOARD)             -->
+            <!-- ============================================================ -->
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                          Visibility="{Binding CurrentSection, Converter={StaticResource EnumToVisibility}, ConverterParameter=Overview}">
+                <StackPanel Margin="0,0,4,0">
+
+                    <!-- Cabeçalho da Visão Geral -->
+                    <DockPanel LastChildFill="False" Margin="0,0,0,18">
+                        <StackPanel DockPanel.Dock="Left">
+                            <TextBlock Text="Visão Geral" Style="{StaticResource Title}" />
+                            <TextBlock Text="{Binding CurrentDateTimeText}" Style="{StaticResource Caption}" Margin="0,2,0,0" />
+                        </StackPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Command="{Binding ImportWindowsTasksCommand}" Margin="0,0,8,0" Padding="12,7"
+                                    ToolTip="Importar e monitorar tarefas já existentes no Agendador de Tarefas do Windows">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE895;" Style="{StaticResource Icon}" Margin="0,0,8,0" />
+                                    <TextBlock Text="Sincronizar do Windows" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <Button Command="{Binding LoadCommand}" ToolTip="Recarregar dados" Margin="0,0,8,0" Padding="10,7">
+                                <TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" />
+                            </Button>
+                            <Button Command="{Binding NewScriptCommand}" Style="{StaticResource AccentButton}" Padding="14,7">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" Foreground="Black" Margin="0,0,8,0" />
+                                    <TextBlock Text="Novo script" Foreground="Black" FontWeight="SemiBold" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <!-- Linha 1: 4 Cards de KPI -->
+                    <UniformGrid Columns="4" Margin="-6,0,-6,12">
+                        <Border Style="{StaticResource Card}" Margin="6,0" Cursor="Hand" ToolTip="Ver todos os scripts">
+                            <Border.InputBindings>
+                                <MouseBinding Gesture="LeftClick" Command="{Binding NavigateToScriptsCommand}" />
+                            </Border.InputBindings>
+                            <DockPanel>
+                                <Border DockPanel.Dock="Right" Width="36" Height="36" CornerRadius="8" Background="#1AFFFFFF" VerticalAlignment="Top">
+                                    <TextBlock Text="&#xE8FD;" Style="{StaticResource Icon}" FontSize="18" HorizontalAlignment="Center"
+                                               Foreground="{StaticResource TextSecondaryBrush}" />
+                                </Border>
+                                <StackPanel>
+                                    <TextBlock Text="Total de Scripts" Style="{StaticResource Caption}" />
+                                    <TextBlock Text="{Binding TotalCount}" FontSize="28" FontWeight="SemiBold" Margin="0,4,0,2" />
+                                    <TextBlock Style="{StaticResource Caption}" FontSize="11.5">
+                                        <Run Text="{Binding WindowsSyncedCount, Mode=OneWay}" />
+                                        <Run Text=" sincronizado(s) com Windows" />
+                                    </TextBlock>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" Margin="6,0">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Right" Width="36" Height="36" CornerRadius="8" Background="#226CCB5F" VerticalAlignment="Top">
+                                    <TextBlock Text="&#xE823;" Style="{StaticResource Icon}" FontSize="18" HorizontalAlignment="Center"
+                                               Foreground="{StaticResource StatusSuccessBrush}" />
+                                </Border>
+                                <StackPanel>
+                                    <TextBlock Text="Agendamentos Ativos" Style="{StaticResource Caption}" />
+                                    <TextBlock Text="{Binding ActiveCount}" FontSize="28" FontWeight="SemiBold" Margin="0,4,0,2" />
+                                    <TextBlock Style="{StaticResource Caption}" FontSize="11.5">
+                                        <Run Text="{Binding PausedCount, Mode=OneWay}" />
+                                        <Run Text=" pausado(s) · " />
+                                        <Run Text="{Binding RunningCount, Mode=OneWay}" />
+                                        <Run Text=" em execução" />
+                                    </TextBlock>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" Margin="6,0">
+                            <StackPanel>
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Right" Width="36" Height="36" CornerRadius="8" Background="#224CC2FF" VerticalAlignment="Top">
+                                        <TextBlock Text="&#xE9D9;" Style="{StaticResource Icon}" FontSize="18" HorizontalAlignment="Center"
+                                                   Foreground="{StaticResource AccentBrush}" />
+                                    </Border>
+                                    <StackPanel>
+                                        <TextBlock Text="Taxa de Sucesso" Style="{StaticResource Caption}" />
+                                        <TextBlock Text="{Binding SuccessRateText}" FontSize="28" FontWeight="SemiBold" Margin="0,4,0,2" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <ProgressBar Value="{Binding SuccessRatePercent, Mode=OneWay}" Maximum="100" Height="4"
+                                             Margin="0,4,0,4" Background="#22FFFFFF" Foreground="{StaticResource StatusSuccessBrush}"
+                                             BorderThickness="0" />
+                                <TextBlock Text="{Binding SuccessRateDetail}" Style="{StaticResource Caption}" FontSize="11.5" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" Margin="6,0" Cursor="Hand" ToolTip="Clique para ver os scripts com erro">
+                            <Border.InputBindings>
+                                <MouseBinding Gesture="LeftClick" Command="{Binding ToggleErrorFilterCommand}" />
+                            </Border.InputBindings>
+                            <DockPanel>
+                                <Border DockPanel.Dock="Right" Width="36" Height="36" CornerRadius="8" Background="#22FF99A4" VerticalAlignment="Top">
+                                    <TextBlock Text="&#xE783;" Style="{StaticResource Icon}" FontSize="18" HorizontalAlignment="Center"
+                                               Foreground="{StaticResource StatusErrorBrush}" />
+                                </Border>
+                                <StackPanel>
+                                    <TextBlock Text="Com Erro" Style="{StaticResource Caption}" />
+                                    <TextBlock Text="{Binding ErrorCount}" FontSize="28" FontWeight="SemiBold" Margin="0,4,0,2"
+                                               Foreground="{StaticResource StatusErrorBrush}" />
+                                    <TextBlock Text="Clique para filtrar falhas" Style="{StaticResource Caption}" FontSize="11.5" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </UniformGrid>
+
+                    <!-- Linha 2: 3 Indicadores de Tempo de Execução e Horários -->
+                    <UniformGrid Columns="3" Margin="-6,0,-6,16">
+                        <Border Style="{StaticResource Card}" Margin="6,0">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <TextBlock Text="&#xE916;" Style="{StaticResource Icon}" Foreground="{StaticResource AccentBrush}" Margin="0,0,8,0" />
+                                    <TextBlock Text="Tempo Médio de Execução" Style="{StaticResource Caption}" FontWeight="SemiBold" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding AverageDurationText}" FontSize="22" FontWeight="SemiBold"
+                                           FontFamily="{StaticResource MonoFont}" Margin="0,2,0,4" />
+                                <TextBlock Text="{Binding LongestDurationDetail}" Style="{StaticResource Caption}"
+                                           TextTrimming="CharacterEllipsis" FontSize="11.5" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" Margin="6,0">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <TextBlock Text="&#xE823;" Style="{StaticResource Icon}" Foreground="{StaticResource StatusSuccessBrush}" Margin="0,0,8,0" />
+                                    <TextBlock Text="Próximo Disparo Agendado" Style="{StaticResource Caption}" FontWeight="SemiBold" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding NextScheduledName}" FontSize="18" FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis" Margin="0,4,0,4" />
+                                <TextBlock Text="{Binding NextScheduledDetail}" Style="{StaticResource Caption}"
+                                           Foreground="{StaticResource AccentBrush}" FontSize="12" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" Margin="6,0">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <TextBlock Text="&#xE81C;" Style="{StaticResource Icon}" Foreground="{StaticResource StatusPausedBrush}" Margin="0,0,8,0" />
+                                    <TextBlock Text="Última Execução Registrada" Style="{StaticResource Caption}" FontWeight="SemiBold" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding LastExecutedName}" FontSize="18" FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis" Margin="0,4,0,4" />
+                                <TextBlock Text="{Binding LastExecutedDetail}" Style="{StaticResource Caption}" FontSize="12" />
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
+
+                    <!-- Linha 3: Próximos Horários & Atividade Recente lado a lado -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Próximos Horários -->
+                        <Border Grid.Column="0" Style="{StaticResource Card}" MinHeight="270">
+                            <DockPanel>
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                                    <Button DockPanel.Dock="Right" Content="Ver todos" Command="{Binding NavigateToScriptsCommand}"
+                                            Background="Transparent" BorderThickness="0" Padding="6,2"
+                                            Foreground="{StaticResource AccentBrush}" FontSize="12" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE787;" Style="{StaticResource Icon}" Foreground="{StaticResource AccentBrush}" Margin="0,0,8,0" />
+                                        <TextBlock Text="Próximos Horários" FontSize="15" FontWeight="SemiBold" />
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <Grid>
+                                    <ItemsControl ItemsSource="{Binding UpcomingRuns}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Padding="10,8" Margin="0,0,0,6" CornerRadius="6" Background="#12FFFFFF">
+                                                    <DockPanel>
+                                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <StackPanel HorizontalAlignment="Right" Margin="0,0,10,0">
+                                                                <TextBlock Text="{Binding NextRunText}" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                                                                <TextBlock Text="{Binding NextRunCountdownText}" FontSize="11" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Right" />
+                                                            </StackPanel>
+                                                            <Button Style="{StaticResource IconButton}" Content="{Binding RunGlyph}" ToolTip="{Binding RunTooltip}"
+                                                                    Foreground="{StaticResource StatusRunningBrush}"
+                                                                    Command="{Binding DataContext.RunOrCancelCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                    CommandParameter="{Binding}" />
+                                                        </StackPanel>
+                                                        <StackPanel VerticalAlignment="Center">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                                <Border Background="#1FFFFFFF" CornerRadius="4" Padding="5,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                                    <TextBlock Text="{Binding SourceBadge}" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" />
+                                                                </Border>
+                                                            </StackPanel>
+                                                            <TextBlock Text="{Binding ScheduleText}" Style="{StaticResource Caption}" FontSize="11.5" Margin="0,2,0,0" />
+                                                        </StackPanel>
+                                                    </DockPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
+                                                Visibility="{Binding HasUpcomingRuns, Converter={StaticResource InverseBoolToVisibility}}">
+                                        <TextBlock Text="Nenhum disparo agendado no momento." Style="{StaticResource Caption}" HorizontalAlignment="Center" Margin="0,0,0,10" />
+                                        <Button Content="Sincronizar tarefas do Windows" Command="{Binding ImportWindowsTasksCommand}" HorizontalAlignment="Center" />
+                                    </StackPanel>
+                                </Grid>
+                            </DockPanel>
+                        </Border>
+
+                        <!-- Atividade Recente e Tempo de Execução -->
+                        <Border Grid.Column="2" Style="{StaticResource Card}" MinHeight="270">
+                            <DockPanel>
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                                    <Button DockPanel.Dock="Right" Content="Ver todos" Command="{Binding NavigateToScriptsCommand}"
+                                            Background="Transparent" BorderThickness="0" Padding="6,2"
+                                            Foreground="{StaticResource AccentBrush}" FontSize="12" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE9D2;" Style="{StaticResource Icon}" Foreground="{StaticResource StatusSuccessBrush}" Margin="0,0,8,0" />
+                                        <TextBlock Text="Atividade Recente e Duração" FontSize="15" FontWeight="SemiBold" />
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <Grid>
+                                    <ItemsControl ItemsSource="{Binding RecentRuns}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Padding="10,8" Margin="0,0,0,6" CornerRadius="6" Background="#12FFFFFF">
+                                                    <DockPanel>
+                                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <Border Background="#18FFFFFF" CornerRadius="4" Padding="7,2" Margin="0,0,8,0" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding DurationOnlyText}" FontFamily="{StaticResource MonoFont}" FontSize="11.5"
+                                                                           Foreground="{StaticResource TextSecondaryBrush}" />
+                                                            </Border>
+                                                            <Button Style="{StaticResource IconButton}" Content="&#xE8A5;" ToolTip="Ver logs"
+                                                                    Command="{Binding DataContext.ViewLogCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                    CommandParameter="{Binding}" />
+                                                        </StackPanel>
+                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <Ellipse Width="9" Height="9" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                                     Fill="{Binding Status, Converter={StaticResource StatusToBrush}}" />
+                                                            <StackPanel>
+                                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                                <TextBlock Style="{StaticResource Caption}" FontSize="11.5" Margin="0,2,0,0">
+                                                                    <Run Text="{Binding LastRunTimeOnlyText, Mode=OneWay}" />
+                                                                    <Run Text=" · " />
+                                                                    <Run Text="{Binding StatusText, Mode=OneWay}" Foreground="{Binding Status, Converter={StaticResource StatusToBrush}}" />
+                                                                </TextBlock>
+                                                            </StackPanel>
+                                                        </StackPanel>
+                                                    </DockPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <TextBlock Text="Nenhuma execução registrada ainda." Style="{StaticResource Caption}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               Visibility="{Binding HasRecentRuns, Converter={StaticResource InverseBoolToVisibility}}" />
+                                </Grid>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ============================================================ -->
+            <!-- PÁGINA 2: SCRIPTS E TAREFAS                                  -->
+            <!-- ============================================================ -->
+            <Grid Grid.Row="1"
+                  Visibility="{Binding CurrentSection, Converter={StaticResource EnumToVisibility}, ConverterParameter=Scripts}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- Cabeçalho Scripts -->
+                <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,14">
+                    <StackPanel DockPanel.Dock="Left">
+                        <TextBlock Text="Scripts e Tarefas" Style="{StaticResource Title}" />
+                        <TextBlock Text="Gerencie scripts locais e tarefas sincronizadas com o Agendador do Windows" Style="{StaticResource Caption}" Margin="0,2,0,0" />
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Command="{Binding ImportWindowsTasksCommand}" Margin="0,0,8,0" Padding="12,7">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE895;" Style="{StaticResource Icon}" Margin="0,0,8,0" />
+                                <TextBlock Text="Sincronizar do Windows" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Command="{Binding LoadCommand}" ToolTip="Recarregar" Margin="0,0,8,0" Padding="10,7">
+                            <TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" />
+                        </Button>
+                        <Button Command="{Binding NewScriptCommand}" Style="{StaticResource AccentButton}" Padding="14,7">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" Foreground="Black" Margin="0,0,8,0" />
+                                <TextBlock Text="Novo script" Foreground="Black" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </DockPanel>
+
+                <!-- Barra de Busca e Filtros -->
+                <DockPanel Grid.Row="1" LastChildFill="False" Margin="0,0,0,12">
+                    <Grid DockPanel.Dock="Left" Width="280">
+                        <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Padding="30,6,8,6" />
+                        <TextBlock Text="&#xE721;" Style="{StaticResource Icon}" Margin="10,0,0,0"
+                                   Foreground="{StaticResource TextTertiaryBrush}" IsHitTestVisible="False" />
+                    </Grid>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <RadioButton Style="{StaticResource FilterChip}" GroupName="ScriptFilter" Content="Todos"
+                                     IsChecked="{Binding IsFilterAll, Mode=TwoWay}" />
+                        <RadioButton Style="{StaticResource FilterChip}" GroupName="ScriptFilter" Content="Ativos"
+                                     IsChecked="{Binding IsFilterActive, Mode=TwoWay}" />
+                        <RadioButton Style="{StaticResource FilterChip}" GroupName="ScriptFilter" Content="Com erro"
+                                     IsChecked="{Binding IsFilterErrors, Mode=TwoWay}" />
+                        <RadioButton Style="{StaticResource FilterChip}" GroupName="ScriptFilter" Content="Windows"
+                                     IsChecked="{Binding IsFilterWindows, Mode=TwoWay}" />
+                    </StackPanel>
+                </DockPanel>
+
+                <!-- Grade de Scripts -->
+                <Border Grid.Row="2" Style="{StaticResource Card}" Padding="4">
+                    <Grid>
+                        <DataGrid x:Name="ScriptsGrid" ItemsSource="{Binding ScriptsView}" SelectedItem="{Binding Selected}">
+                            <DataGrid.InputBindings>
+                                <MouseBinding Gesture="LeftDoubleClick" Command="{Binding EditCommand}"
+                                              CommandParameter="{Binding SelectedItem, ElementName=ScriptsGrid}" />
+                                <KeyBinding Key="Delete" Command="{Binding DeleteCommand}"
+                                            CommandParameter="{Binding SelectedItem, ElementName=ScriptsGrid}" />
+                                <KeyBinding Key="F5" Command="{Binding RunOrCancelCommand}"
+                                            CommandParameter="{Binding SelectedItem, ElementName=ScriptsGrid}" />
+                            </DataGrid.InputBindings>
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Header="STATUS" Width="130" SortMemberPath="StatusText">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Border CornerRadius="10" Padding="8,2" HorizontalAlignment="Left" Background="#22FFFFFF">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Ellipse Width="8" Height="8" Margin="0,0,6,0" VerticalAlignment="Center"
+                                                             Fill="{Binding Status, Converter={StaticResource StatusToBrush}}" />
+                                                    <TextBlock Text="{Binding StatusText}" FontSize="12"
+                                                               Foreground="{Binding Status, Converter={StaticResource StatusToBrush}}" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+
+                                <DataGridTemplateColumn Header="NOME" Width="2*" SortMemberPath="Name">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel ToolTip="{Binding FilePath}">
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Description}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis"
+                                                           Visibility="{Binding Description, Converter={StaticResource StringToVisibility}}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+
+                                <DataGridTextColumn Header="TIPO" Binding="{Binding InterpreterText, Mode=OneWay}" Width="105" />
+                                <DataGridTextColumn Header="AGENDAMENTO" Binding="{Binding ScheduleText, Mode=OneWay}" Width="1.4*" />
+                                <DataGridTextColumn Header="ÚLTIMA EXECUÇÃO" Binding="{Binding LastRunText, Mode=OneWay}" Width="1.2*" />
+                                <DataGridTextColumn Header="PRÓXIMA EXECUÇÃO" Binding="{Binding NextRunText, Mode=OneWay}" Width="1.1*" />
+
+                                <DataGridTemplateColumn Header="AÇÕES" Width="186">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Button Style="{StaticResource IconButton}" Content="{Binding RunGlyph}" ToolTip="{Binding RunTooltip}"
+                                                        Foreground="{StaticResource StatusRunningBrush}"
+                                                        Command="{Binding DataContext.RunOrCancelCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                        CommandParameter="{Binding}" />
+                                                <Button Style="{StaticResource IconButton}" Content="{Binding PauseGlyph}" ToolTip="{Binding PauseTooltip}"
+                                                        Command="{Binding DataContext.TogglePauseCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                        CommandParameter="{Binding}" />
+                                                <Button Style="{StaticResource IconButton}" Content="&#xE8A5;" ToolTip="Ver logs"
+                                                        Command="{Binding DataContext.ViewLogCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                        CommandParameter="{Binding}" />
+                                                <Button Style="{StaticResource IconButton}" Content="&#xE70F;" ToolTip="Editar"
+                                                        Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                        CommandParameter="{Binding}" />
+                                                <Button Style="{StaticResource IconButton}" Content="&#xE74D;" ToolTip="Excluir"
+                                                        Foreground="{StaticResource StatusErrorBrush}"
+                                                        Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                        CommandParameter="{Binding}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <!-- Estado vazio -->
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding TotalCount, Mode=OneWay}" Value="0">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <TextBlock Text="&#xE943;" Style="{StaticResource Icon}" FontSize="40" HorizontalAlignment="Center"
+                                       Foreground="{StaticResource TextTertiaryBrush}" />
+                            <TextBlock Text="Nenhum script cadastrado" FontSize="16" Margin="0,12,0,4" HorizontalAlignment="Center" />
+                            <TextBlock Text="Use &quot;Sincronizar do Windows&quot; para importar tarefas existentes ou &quot;Novo script&quot; para criar um novo."
+                                       Style="{StaticResource Caption}" HorizontalAlignment="Center" Margin="0,0,0,14" />
+                            <Button Command="{Binding ImportWindowsTasksCommand}" HorizontalAlignment="Center" Padding="14,7">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE895;" Style="{StaticResource Icon}" Margin="0,0,8,0" />
+                                    <TextBlock Text="Sincronizar tarefas existentes do Windows" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- ============================================================ -->
+            <!-- PÁGINA 3: CONFIGURAÇÕES (MENU SEPARADO)                      -->
+            <!-- ============================================================ -->
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                          Visibility="{Binding CurrentSection, Converter={StaticResource EnumToVisibility}, ConverterParameter=Settings}">
+                <StackPanel MaxWidth="820" HorizontalAlignment="Left" Margin="0,0,8,0">
+                    <TextBlock Text="Configurações" Style="{StaticResource Title}" />
+                    <TextBlock Text="Preferências do aplicativo, notificações de erro e integração com o Windows"
+                               Style="{StaticResource Caption}" Margin="0,2,0,20" />
+
+                    <!-- Card: Comportamento e Bandeja -->
+                    <TextBlock Text="Bandeja do sistema e inicialização" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,18" Padding="0">
+                        <StackPanel>
+                            <DockPanel Margin="18,14">
+                                <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}"
+                                          IsChecked="{Binding MinimizeToTray, Mode=TwoWay}" />
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="Minimizar para a bandeja" FontWeight="SemiBold" />
+                                    <TextBlock Text="Fechar ou minimizar a janela mantém o HarborOps rodando em segundo plano."
+                                               Style="{StaticResource Caption}" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </DockPanel>
+                            <Border Height="1" Background="{StaticResource StrokeBrush}" />
+                            <DockPanel Margin="18,14">
+                                <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}"
+                                          IsChecked="{Binding StartMinimized, Mode=TwoWay}" />
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="Iniciar minimizado na bandeja" FontWeight="SemiBold" />
+                                    <TextBlock Text="Abre o HarborOps discretamente na bandeja sem exibir a janela principal."
+                                               Style="{StaticResource Caption}" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Card: Notificações -->
+                    <TextBlock Text="Notificações e alertas" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,18" Padding="0">
+                        <StackPanel>
+                            <DockPanel Margin="18,14">
+                                <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}"
+                                          IsChecked="{Binding NotifyOnError, Mode=TwoWay}" />
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="Notificar erros de execução no Windows" FontWeight="SemiBold" />
+                                    <TextBlock Text="Exibe alerta nativo do Windows e som sempre que um script ou tarefa sincronizada falhar."
+                                               Style="{StaticResource Caption}" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </DockPanel>
+                            <Border Height="1" Background="{StaticResource StrokeBrush}" />
+                            <DockPanel Margin="18,12">
+                                <Button DockPanel.Dock="Right" Content="Testar notificação" Command="{Binding TestNotificationCommand}" />
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Verificar entrega de notificações" FontWeight="SemiBold" />
+                                    <TextBlock Text="Envia uma notificação de teste para a bandeja do Windows."
+                                               Style="{StaticResource Caption}" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Card: Alertas por E-mail -->
+                    <TextBlock Text="Alertas por e-mail" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,18" Padding="0">
+                        <StackPanel>
+                            <DockPanel Margin="18,14">
+                                <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}"
+                                          IsChecked="{Binding EmailNotifyOnError, Mode=TwoWay}" />
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="Enviar e-mail quando uma automação falhar" FontWeight="SemiBold" />
+                                    <TextBlock Text="Envia um resumo da falha (código de saída, erro e trecho do log) para o usuário."
+                                               Style="{StaticResource Caption}" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </DockPanel>
+
+                            <Border Height="1" Background="{StaticResource StrokeBrush}" />
+
+                            <StackPanel Margin="18,14">
+                                <TextBlock Text="Destinatário(s) padrão" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                                <TextBox Text="{Binding EmailRecipients, UpdateSourceTrigger=PropertyChanged}"
+                                         ToolTip="Ex.: usuario@empresa.com (separe múltiplos e-mails com ; ou ,)" />
+                                <TextBlock Text="Informe o e-mail do usuário que receberá os alertas. Separe vários destinatários com ponto e vírgula (;) ou vírgula (,)."
+                                           Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap" />
+
+                                <TextBlock Text="Método de envio" Style="{StaticResource FieldLabel}" />
+                                <ComboBox ItemsSource="{Binding EmailDeliveryMethods}"
+                                          SelectedValuePath="Value"
+                                          SelectedValue="{Binding EmailDeliveryMethod, Mode=TwoWay}" />
+
+                                <TextBlock Text="O modo Outlook Desktop utiliza automaticamente a conta aberta no Outlook clássico instalado no Windows, sem precisar configurar senha ou servidor."
+                                           Style="{StaticResource Caption}" Margin="0,6,0,0" TextWrapping="Wrap"
+                                           Visibility="{Binding IsOutlookDelivery, Converter={StaticResource BoolToVisibility}}" />
+
+                                <!-- Campos SMTP -->
+                                <StackPanel Margin="0,8,0,0"
+                                            Visibility="{Binding IsSmtpDelivery, Converter={StaticResource BoolToVisibility}}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="110" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="Servidor SMTP" Style="{StaticResource FieldLabel}" />
+                                            <TextBox Text="{Binding SmtpHost, UpdateSourceTrigger=PropertyChanged}"
+                                                     ToolTip="Ex.: smtp.office365.com ou smtp.gmail.com" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Porta" Style="{StaticResource FieldLabel}" />
+                                            <TextBox Text="{Binding SmtpPortText, UpdateSourceTrigger=PropertyChanged}"
+                                                     ToolTip="Padrão: 587 (TLS) ou 465 (SSL)" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4" VerticalAlignment="Bottom" Margin="0,0,0,5">
+                                            <CheckBox Content="SSL / TLS" IsChecked="{Binding SmtpUseSsl, Mode=TwoWay}" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="Usuário SMTP" Style="{StaticResource FieldLabel}" />
+                                            <TextBox Text="{Binding SmtpUsername, UpdateSourceTrigger=PropertyChanged}"
+                                                     ToolTip="Normalmente o endereço de e-mail da conta remetente" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Senha SMTP (protegida pelo Windows)" Style="{StaticResource FieldLabel}" />
+                                            <PasswordBox x:Name="SmtpPasswordBox" PasswordChanged="SmtpPasswordBox_PasswordChanged"
+                                                         ToolTip="Armazenada criptografada via Windows DPAPI no seu perfil local." />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <TextBlock Text="E-mail remetente (opcional)" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Text="{Binding EmailFrom, UpdateSourceTrigger=PropertyChanged}"
+                                             ToolTip="Se vazio, será usado o próprio Usuário SMTP." />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <Border Height="1" Background="{StaticResource StrokeBrush}" />
+
+                            <DockPanel Margin="18,12">
+                                <Button DockPanel.Dock="Right" Content="Testar envio de e-mail"
+                                        Command="{Binding TestEmailCommand}"
+                                        IsEnabled="{Binding CanTestEmail}" />
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="Verificar envio de e-mail" FontWeight="SemiBold" />
+                                    <TextBlock Text="Envia um e-mail de teste para validar destinatário e método configurados."
+                                               Style="{StaticResource Caption}" Margin="0,2,0,0" />
+                                    <TextBlock Text="{Binding EmailTestStatus}" TextWrapping="Wrap" FontSize="12" Margin="0,4,0,0"
+                                               Visibility="{Binding EmailTestStatus, Converter={StaticResource StringToVisibility}}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{StaticResource StatusSuccessBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding EmailTestFailed}" Value="True">
+                                                        <Setter Property="Foreground" Value="{StaticResource StatusErrorBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Card: Agendador de Tarefas do Windows -->
+                    <TextBlock Text="Integração com o Agendador de Tarefas do Windows" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,18">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="Sincronizar existentes" Command="{Binding ImportWindowsTasksCommand}" Margin="0,0,8,0" />
+                                <Button Content="Abrir Agendador" Command="{Binding OpenWindowsTaskSchedulerCommand}" />
+                            </StackPanel>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock FontWeight="SemiBold">
+                                    <Run Text="{Binding WindowsSyncedCount, Mode=OneWay}" />
+                                    <Run Text=" tarefa(s) vinculada(s) ao Windows" />
+                                </TextBlock>
+                                <TextBlock Text="Sincronize tarefas já existentes ou registre novos scripts na pasta \HarborOps."
+                                           Style="{StaticResource Caption}" Margin="0,2,0,0" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Card: Armazenamento e Diagnóstico -->
+                    <TextBlock Text="Armazenamento local e diagnóstico" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,12">
+                                <Button DockPanel.Dock="Right" Content="Abrir pasta de dados" Command="{Binding OpenDataFolderCommand}" />
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Arquivos locais do HarborOps" FontWeight="SemiBold" />
+                                    <TextBlock Text="Banco SQLite, preferências e log de erros ficam salvos no seu perfil local."
+                                               Style="{StaticResource Caption}" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </DockPanel>
+                            <TextBlock Text="Banco de dados:" Style="{StaticResource Caption}" />
+                            <TextBlock Text="{Binding DatabasePath}" FontFamily="{StaticResource MonoFont}" FontSize="12" Margin="0,2,0,8" TextWrapping="Wrap" />
+                            <TextBlock Text="Log de erros:" Style="{StaticResource Caption}" />
+                            <TextBlock Text="{Binding ErrorLogPath}" FontFamily="{StaticResource MonoFont}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Barra de status -->
+            <DockPanel Grid.Row="2" Margin="2,10,2,0">
+                <TextBlock DockPanel.Dock="Right" Style="{StaticResource Caption}"
+                           Text="Duplo clique: editar · F5: executar · Del: excluir" />
+                <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+        </Grid>
+    </Grid>
+</Window>

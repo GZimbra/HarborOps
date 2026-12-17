@@ -1,0 +1,200 @@
+<Window x:Class="HarborOps.App.Views.ScriptEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:HarborOps.App.ViewModels"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance vm:ScriptEditorViewModel}"
+        Title="{Binding WindowTitle}" Width="720" Height="820" MinWidth="620" MinHeight="560"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="CanResizeWithGrip"
+        Style="{StaticResource DarkWindow}">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="24,16,24,16">
+
+                <!-- ===== Script ===== -->
+                <TextBlock Text="Script" FontSize="18" FontWeight="SemiBold" />
+
+                <TextBlock Text="Nome *" Style="{StaticResource FieldLabel}" />
+                <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+
+                <TextBlock Text="Descrição" Style="{StaticResource FieldLabel}" />
+                <TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
+                         AcceptsReturn="True"
+                         TextWrapping="Wrap"
+                         VerticalScrollBarVisibility="Auto"
+                         VerticalContentAlignment="Top"
+                         MinHeight="92"
+                         MaxHeight="180"
+                         Padding="8,6" />
+
+                <TextBlock Text="Arquivo *" Style="{StaticResource FieldLabel}" />
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Procurar..." Margin="8,0,0,0" Command="{Binding BrowseFileCommand}" />
+                    <TextBox Text="{Binding FilePath, UpdateSourceTrigger=PropertyChanged}" />
+                </DockPanel>
+
+                <TextBlock Text="Argumentos" Style="{StaticResource FieldLabel}" />
+                <TextBox Text="{Binding Arguments, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" />
+                <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap"
+                           Text="Separados por espaço; use aspas para valores com espaço. Passados como lista ao processo, sem shell." />
+
+                <Grid Margin="0,0,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="160" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Interpretador" Style="{StaticResource FieldLabel}" />
+                        <ComboBox ItemsSource="{Binding Interpreters}" SelectedValuePath="Value"
+                                  SelectedValue="{Binding Interpreter}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Tempo limite (min)" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding TimeoutMinutes, UpdateSourceTrigger=PropertyChanged}"
+                                 ToolTip="0 = sem limite. Ao estourar, a árvore de processos é encerrada." />
+                    </StackPanel>
+                </Grid>
+                <TextBlock Text="{Binding InterpreterHint}" Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap" />
+
+                <TextBlock Text="Caminho do interpretador (opcional; obrigatório em Personalizado)" Style="{StaticResource FieldLabel}" />
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Procurar..." Margin="8,0,0,0" Command="{Binding BrowseInterpreterCommand}" />
+                    <TextBox Text="{Binding CustomInterpreterPath, UpdateSourceTrigger=PropertyChanged}"
+                             ToolTip="Opcional (obrigatório para Personalizado). Ex.: C:\Python312\python.exe" />
+                </DockPanel>
+
+                <TextBlock Text="Diretório de trabalho" Style="{StaticResource FieldLabel}" />
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Procurar..." Margin="8,0,0,0" Command="{Binding BrowseWorkingDirectoryCommand}" />
+                    <TextBox Text="{Binding WorkingDirectory, UpdateSourceTrigger=PropertyChanged}"
+                             ToolTip="Vazio = pasta do arquivo do script." />
+                </DockPanel>
+
+                <!-- ===== Agendamento ===== -->
+                <Border Height="1" Background="{StaticResource StrokeBrush}" Margin="0,20,0,16" />
+                <DockPanel>
+                    <CheckBox DockPanel.Dock="Right" Content="Agendamento ativo" IsChecked="{Binding IsEnabled}" />
+                    <TextBlock Text="Agendamento" FontSize="18" FontWeight="SemiBold" />
+                </DockPanel>
+
+                <TextBlock Text="Tipo" Style="{StaticResource FieldLabel}" />
+                <ComboBox ItemsSource="{Binding ScheduleTypes}" SelectedValuePath="Value" SelectedValue="{Binding ScheduleType}" />
+
+                <!-- Uma vez -->
+                <StackPanel Visibility="{Binding ScheduleType, Converter={StaticResource EnumToVisibility}, ConverterParameter=Once}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="140" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Data" Style="{StaticResource FieldLabel}" />
+                            <DatePicker SelectedDate="{Binding RunDate}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Hora (HH:mm)" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding RunTime, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+
+                <!-- Diário / Semanal -->
+                <StackPanel Visibility="{Binding ScheduleType, Converter={StaticResource EnumToVisibility}, ConverterParameter=Daily|Weekly}">
+                    <TextBlock Text="Horário (HH:mm)" Style="{StaticResource FieldLabel}" />
+                    <TextBox Text="{Binding TimeOfDay, UpdateSourceTrigger=PropertyChanged}" Width="140" HorizontalAlignment="Left" />
+                </StackPanel>
+
+                <StackPanel Visibility="{Binding ScheduleType, Converter={StaticResource EnumToVisibility}, ConverterParameter=Weekly}">
+                    <TextBlock Text="Dias da semana" Style="{StaticResource FieldLabel}" />
+                    <WrapPanel>
+                        <ToggleButton Style="{StaticResource DayChip}" Content="Dom" IsChecked="{Binding Sunday}" />
+                        <ToggleButton Style="{StaticResource DayChip}" Content="Seg" IsChecked="{Binding Monday}" />
+                        <ToggleButton Style="{StaticResource DayChip}" Content="Ter" IsChecked="{Binding Tuesday}" />
+                        <ToggleButton Style="{StaticResource DayChip}" Content="Qua" IsChecked="{Binding Wednesday}" />
+                        <ToggleButton Style="{StaticResource DayChip}" Content="Qui" IsChecked="{Binding Thursday}" />
+                        <ToggleButton Style="{StaticResource DayChip}" Content="Sex" IsChecked="{Binding Friday}" />
+                        <ToggleButton Style="{StaticResource DayChip}" Content="Sáb" IsChecked="{Binding Saturday}" />
+                    </WrapPanel>
+                </StackPanel>
+
+                <!-- Intervalo -->
+                <StackPanel Visibility="{Binding ScheduleType, Converter={StaticResource EnumToVisibility}, ConverterParameter=Interval}">
+                    <TextBlock Text="Repetir a cada" Style="{StaticResource FieldLabel}" />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBox Text="{Binding IntervalValue, UpdateSourceTrigger=PropertyChanged}" Width="100" />
+                        <CheckBox Content="em horas (desmarcado = minutos)" IsChecked="{Binding IntervalInHours}" Margin="12,0,0,0" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0"
+                               Text="Primeira execução um intervalo após salvar/iniciar o app. Disparos perdidos não são acumulados." />
+                </StackPanel>
+
+                <!-- Cron -->
+                <StackPanel Visibility="{Binding ScheduleType, Converter={StaticResource EnumToVisibility}, ConverterParameter=Cron}">
+                    <TextBlock Text="Expressão cron" Style="{StaticResource FieldLabel}" />
+                    <TextBox Text="{Binding CronExpression, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" />
+                    <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Text="5 campos (min hora dia mês dia-semana), ex.: 0 8 * * 1-5 = dias úteis às 08:00. Também aceita 6/7 campos no formato Quartz." />
+                </StackPanel>
+
+                <!-- Sincronização com o Agendador de Tarefas do Windows -->
+                <StackPanel Margin="0,14,0,0">
+                    <CheckBox Content="Sincronizar com o Agendador de Tarefas do Windows"
+                              IsChecked="{Binding SyncWithWindowsTaskScheduler}"
+                              IsEnabled="{Binding CanSyncWithWindowsTaskScheduler}" />
+                    <TextBlock Style="{StaticResource Caption}" Margin="24,4,0,0" TextWrapping="Wrap"
+                               Text="Salva a automação na pasta \HarborOps do Agendador de Tarefas do Windows (com agendamento ou sob demanda) para executar mesmo com o HarborOps fechado, mantendo logs e notificações de erro." />
+                </StackPanel>
+
+                <!-- ===== Notificações por e-mail ===== -->
+                <Border Height="1" Background="{StaticResource StrokeBrush}" Margin="0,20,0,16" />
+                <TextBlock Text="Notificações por e-mail" FontSize="18" FontWeight="SemiBold" />
+                <StackPanel Margin="0,10,0,0">
+                    <CheckBox Content="Enviar alerta por e-mail se esta automação falhar"
+                              IsChecked="{Binding NotifyByEmailOnError}" />
+                    <TextBlock Style="{StaticResource Caption}" Margin="24,4,0,0" TextWrapping="Wrap"
+                               Text="Requer que os alertas por e-mail estejam ativados em Configurações." />
+
+                    <StackPanel Margin="24,8,0,0"
+                                Visibility="{Binding NotifyByEmailOnError, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="Destinatário(s) específicos para esta automação (opcional)" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                        <TextBox Text="{Binding EmailRecipientsOverride, UpdateSourceTrigger=PropertyChanged}"
+                                 ToolTip="Vazio = usa o destinatário padrão definido em Configurações. Separe múltiplos e-mails com ; ou ," />
+                        <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                   Text="Deixe em branco para usar o(s) destinatário(s) padrão das Configurações." />
+                    </StackPanel>
+                </StackPanel>
+
+                <Border Background="{StaticResource CardBrush}" CornerRadius="6" Padding="12,8" Margin="0,14,0,0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE823;" Style="{StaticResource Icon}" Foreground="{StaticResource AccentBrush}" Margin="0,0,8,0" />
+                        <TextBlock Text="{Binding Preview}" TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- ===== Rodapé ===== -->
+        <Border Grid.Row="1" Background="{StaticResource LayerBrush}" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="0,1,0,0"
+                Padding="24,14">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button Content="Cancelar" IsCancel="True" MinWidth="100" Margin="0,0,8,0" />
+                    <Button Content="Salvar" Command="{Binding SaveCommand}" IsDefault="True" MinWidth="100"
+                            Style="{StaticResource AccentButton}" />
+                </StackPanel>
+                <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource StatusErrorBrush}" TextWrapping="Wrap"
+                           VerticalAlignment="Center" Margin="0,0,16,0" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

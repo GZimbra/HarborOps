@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>HarborOps.App</RootNamespace>
+    <AssemblyName>HarborOps</AssemblyName>
+    <Product>HarborOps</Product>
+    <AssemblyTitle>HarborOps</AssemblyTitle>
+    <ApplicationIcon>Assets\harborops.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\harborops.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\HarborOps.Core\HarborOps.Core.csproj" />
+    <ProjectReference Include="..\HarborOps.Infrastructure\HarborOps.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Hardcodet.NotifyIcon.Wpf" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+</Project>

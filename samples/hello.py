@@ -1,4 +1,4 @@
-"""Script de exemplo para o ScriptDock: escreve em stdout e stderr e sai com o código pedido."""
+"""Script de exemplo para o HarborOps: escreve em stdout e stderr e sai com o código pedido."""
 import sys
 import time
 

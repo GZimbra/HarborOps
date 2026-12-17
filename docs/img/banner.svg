@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" role="img" aria-label="ScriptDock: doca de scripts com agendamento">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" role="img" aria-label="HarborOps: doca de scripts com agendamento">
   <rect width="1200" height="300" rx="16" fill="#1C1C1C"/>
   <rect x="64" y="84" width="8" height="132" rx="4" fill="#4CC2FF"/>
-  <text x="104" y="156" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="72" font-weight="700" fill="#FFFFFF">ScriptDock</text>
+  <text x="104" y="156" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="72" font-weight="700" fill="#FFFFFF">HarborOps</text>
   <text x="106" y="204" font-family="Consolas,Menlo,monospace" font-size="24" fill="#B8B8B8">WPF .NET 8 · Quartz.NET · SQLite</text>
   <!-- Motivo: scripts atracados na doca + relógio de agendamento -->
   <rect x="840" y="96" width="44" height="120" rx="6" fill="#E0E0E0"/>

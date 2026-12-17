@@ -1,7 +1,7 @@
 <div align="center">
-  <img src="docs/img/banner.svg" width="100%" alt="ScriptDock: doca de scripts com agendamento" />
+  <img src="docs/img/banner.svg" width="100%" alt="HarborOps: doca de scripts com agendamento" />
 
-  <h1>《 ScriptDock — Doca de scripts agendados 》</h1>
+  <h1>《 HarborOps — Doca de scripts agendados 》</h1>
 
   <p>App desktop Windows que cadastra scripts (.py, .ps1, .bat, .exe), executa sob demanda ou por agendamento, captura stdout/stderr/exit code/duração em SQLite e continua rodando na bandeja do sistema. Local, sem servidor.</p>
 
@@ -34,15 +34,15 @@
 
 ## Sobre o Repositório
 
-Tarefas operacionais manuais (exportações, limpezas, integrações, relatórios) costumam viver espalhadas em pastas e no Agendador de Tarefas do Windows, sem histórico legível. O ScriptDock concentra esses scripts num painel único: status de cada um, próxima execução, saída completa de cada rodada e ação de executar/pausar a um clique.
+Tarefas operacionais manuais (exportações, limpezas, integrações, relatórios) costumam viver espalhadas em pastas e no Agendador de Tarefas do Windows, sem histórico legível. O HarborOps concentra esses scripts num painel único: status de cada um, próxima execução, saída completa de cada rodada e ação de executar/pausar a um clique.
 
 O código separa UI, motor de execução e persistência em projetos distintos. Core e Infrastructure são `net8.0` puros (testáveis em qualquer SO); só o App depende de Windows.
 
 ```text
-ScriptDock.Core/            modelos, enums, contratos, parsing de argumentos, conversão de cron
-ScriptDock.Infrastructure/  EF Core SQLite, ScriptRunnerService, Quartz (TriggerFactory, ScriptJob)
-ScriptDock.App/             WPF MVVM: janelas, ViewModels, tema escuro, bandeja
-ScriptDock.Tests/           xUnit: parser, cron, gatilhos, buffer e runner com processos reais
+HarborOps.Core/            modelos, enums, contratos, parsing de argumentos, conversão de cron
+HarborOps.Infrastructure/  EF Core SQLite, ScriptRunnerService, Quartz (TriggerFactory, ScriptJob)
+HarborOps.App/             WPF MVVM: janelas, ViewModels, tema escuro, bandeja
+HarborOps.Tests/           xUnit: parser, cron, gatilhos, buffer e runner com processos reais
 docs/schema.sql             DDL gerado da migration InitialCreate
 samples/                    hello.py, hello.ps1, hello.bat para testar
 ```
@@ -51,10 +51,10 @@ samples/                    hello.py, hello.ps1, hello.bat para testar
 
 | Módulo | Entrega | Descrição |
 | --- | --- | --- |
-| `ScriptDock.Core` | `net8.0` | `ScriptTask`, `ExecutionLog`, `IScriptRunner`, `ISchedulerService`, `CommandBuilder`, `CronConverter` |
-| `ScriptDock.Infrastructure` | `net8.0` | `ScriptDockDbContext` + migrations, `ScriptTaskRepository`, `ScriptRunnerService`, `QuartzSchedulerService` |
-| `ScriptDock.App` | `net8.0-windows` (WinExe) | `MainWindow`, `ScriptEditorWindow`, `LogViewerWindow`, `TrayIconService` |
-| `ScriptDock.Tests` | `net8.0` | 55 testes; os de runner usam `/bin/sh` e são ignorados no Windows |
+| `HarborOps.Core` | `net8.0` | `ScriptTask`, `ExecutionLog`, `IScriptRunner`, `ISchedulerService`, `CommandBuilder`, `CronConverter` |
+| `HarborOps.Infrastructure` | `net8.0` | `HarborOpsDbContext` + migrations, `ScriptTaskRepository`, `ScriptRunnerService`, `QuartzSchedulerService` |
+| `HarborOps.App` | `net8.0-windows` (WinExe) | `MainWindow`, `ScriptEditorWindow`, `LogViewerWindow`, `TrayIconService` |
+| `HarborOps.Tests` | `net8.0` | 55 testes; os de runner usam `/bin/sh` e são ignorados no Windows |
 
 ## Projeto
 
@@ -95,7 +95,7 @@ flowchart LR
 
 ### Limitações conhecidas
 
-- Agendamentos só disparam com o ScriptDock aberto (janela ou bandeja). Para rodar sem sessão de usuário, use o Agendador de Tarefas do Windows ou um Windows Service.
+- Agendamentos só disparam com o HarborOps aberto (janela ou bandeja). Para rodar sem sessão de usuário, use o Agendador de Tarefas do Windows ou um Windows Service.
 - O Quartz usa armazenamento em memória; o banco é a fonte da verdade e tudo é reagendado na inicialização. Disparos perdidos com o app fechado não são recuperados; execução única com horário já passado fica sem agendamento.
 - Intervalo conta a partir de quando o agendamento é criado ou o app inicia.
 - O calendário do `DatePicker` usa o tema do sistema (claro).
@@ -127,7 +127,7 @@ flowchart LR
 ```powershell
 git clone https://github.com/GZimbra/HarborOps.git
 cd HarborOps
-dotnet run --project ScriptDock.App
+dotnet run --project HarborOps.App
 ```
 
 Na primeira execução o banco é criado e migrado automaticamente. Clique em **Novo script**, aponte para `samples\hello.py` e use **Executar agora**.
@@ -135,21 +135,21 @@ Na primeira execução o banco é criado e migrado automaticamente. Clique em **
 Publicar um executável único:
 
 ```powershell
-dotnet publish ScriptDock.App -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o publish
-.\publish\ScriptDock.exe
+dotnet publish HarborOps.App -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o publish
+.\publish\HarborOps.exe
 ```
 
-Iniciar com o Windows, já na bandeja: crie um atalho para `ScriptDock.exe --minimized` em `shell:startup`.
+Iniciar com o Windows, já na bandeja: crie um atalho para `HarborOps.exe --minimized` em `shell:startup`.
 
 ### Configuração
 
-Tudo fica em `%LOCALAPPDATA%\ScriptDock`:
+Tudo fica em `%LOCALAPPDATA%\HarborOps`:
 
 | Arquivo | Conteúdo |
 | --- | --- |
-| `scriptdock.db` | SQLite: tabelas `ScriptTasks` e `ExecutionLogs` (DDL em [docs/schema.sql](docs/schema.sql)) |
+| `harborops.db` | SQLite: tabelas `ScriptTasks` e `ExecutionLogs` (DDL em [docs/schema.sql](docs/schema.sql)) |
 | `settings.json` | `MinimizeToTray` (padrão `true`), `StartMinimized` (`false`), `NotifyOnError` (`true`) |
-| `scriptdock-errors.log` | avisos e erros do app (rotação em 5 MB) |
+| `harborops-errors.log` | avisos e erros do app (rotação em 5 MB) |
 
 Limites do runner (saída por stream, logs retidos, espera de pipes) ficam em `RunnerOptions`, registrados em `ServiceCollectionExtensions`.
 
@@ -157,14 +157,14 @@ Nova migration após alterar o modelo:
 
 ```powershell
 dotnet tool install --global dotnet-ef --version 8.0.*
-cd ScriptDock.Infrastructure
+cd HarborOps.Infrastructure
 dotnet ef migrations add NomeDaMudanca -o Data/Migrations
 ```
 
 ### Testes
 
 ```bash
-dotnet test ScriptDock.Tests
+dotnet test HarborOps.Tests
 ```
 
 Os testes de parser, cron, gatilhos e buffer rodam em qualquer SO. Os de `ScriptRunnerService` sobem processos reais via `/bin/sh` (captura, deadlock de pipes com 4 MB por stream, timeout matando netos, cancelamento, concorrência, retenção) e retornam sem verificar nada no Windows.
