@@ -94,12 +94,15 @@ public sealed class ScriptRunnerService(
             await ExecuteProcessAsync(task, log, state);
 
             await PersistResultAsync(log);
+            // Libera o slot antes do evento: assinantes que consultam IsRunning já veem "parado".
+            _running.TryRemove(new KeyValuePair<int, RunState>(scriptTaskId, state));
             Raise(ExecutionFinished, new ExecutionEvent(scriptTaskId, Clone(log)));
             return log;
         }
         finally
         {
-            _running.TryRemove(scriptTaskId, out _);
+            // Remove só o próprio estado (não o de uma execução posterior do mesmo script).
+            _running.TryRemove(new KeyValuePair<int, RunState>(scriptTaskId, state));
             state.Cts.Dispose();
         }
     }

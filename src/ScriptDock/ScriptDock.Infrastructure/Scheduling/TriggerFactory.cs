@@ -20,6 +20,24 @@ public static class TriggerFactory
         return error;
     }
 
+    /// <summary>Próximos <paramref name="count"/> disparos (UTC), para pré-visualização no editor.</summary>
+    public static IReadOnlyList<DateTimeOffset> PreviewNextRuns(ScriptTask task, int count, DateTimeOffset? now = null, TimeZoneInfo? tz = null)
+    {
+        var start = now ?? DateTimeOffset.UtcNow;
+        if (!TryCreate(task, start, tz ?? TimeZoneInfo.Local, out var trigger, out _) || trigger is null)
+            return [];
+
+        var operable = (Quartz.Spi.IOperableTrigger)trigger;
+        var result = new List<DateTimeOffset>(count);
+        var next = operable.ComputeFirstFireTimeUtc(null);
+        while (next is { } n && result.Count < count)
+        {
+            result.Add(n);
+            next = operable.GetFireTimeAfter(n);
+        }
+        return result;
+    }
+
     /// <summary>
     /// Cria o gatilho. <paramref name="trigger"/> nulo sem erro = nada a agendar (manual).
     /// Horários Daily/Weekly/Cron são interpretados no fuso <paramref name="tz"/> (local da máquina).
