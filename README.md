@@ -126,7 +126,7 @@ flowchart LR
 
 ```powershell
 git clone https://github.com/GZimbra/HarborOps.git
-cd HarborOps\src\ScriptDock
+cd HarborOps
 dotnet run --project ScriptDock.App
 ```
 
